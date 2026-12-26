@@ -47,7 +47,7 @@ Events.on(ClientLoadEvent, () => {
         ["sb-auto-power", true, "Авто-электроузел к бурам"],
         ["sb-auto-water", true, "Авто-водопровод к бурам"],
         ["sb-auto-route", true, "Авто-трасса от буров к ядру"],
-        ["sb-use-bridges", true, "Приоритет мостов вместо медленных конвейеров"],
+        ["sb-use-bridges", true, "Приоритет мостов вместо конвейеров"],
         ["sb-no-mix", true, "Защита конвейеров от смешивания"],
         ["sb-power-overlay", true, "Подсветка радиуса электроузлов"],
         ["sb-belt-check", true, "Поиск медленных конвейеров в быстрых ветках"],
@@ -237,16 +237,11 @@ function getBestConveyor() {
 }
 
 function getBestPump() {
-    let pumps = [Blocks.impulsePump, Blocks.rotaryPump, Blocks.mechanicalPump];
-    for (let i = 0; i < pumps.length; i++) {
-        if (pumps[i].unlockedNow() || Vars.state.rules.infiniteResources) return pumps[i];
-    }
     return Blocks.mechanicalPump;
 }
 
 function getBestConduit() {
-    return (Blocks.pulseConduit.unlockedNow() || Vars.state.rules.infiniteResources)
-        ? Blocks.pulseConduit : Blocks.conduit;
+    return Blocks.conduit;
 }
 
 // === 5. ТРАССА A -> B (МОСТЫ + ЗАЩИТА ОТ СМЕШИВАНИЯ) ===
@@ -344,9 +339,8 @@ function routeLine(startX, startY, targetX, targetY) {
     let team = Vars.player.team();
     let core = team.core();
     let useBridges = Core.settings.getBool("sb-use-bridges", true);
-    let canTitanium = Blocks.titaniumConveyor.unlockedNow() || Vars.state.rules.infiniteResources;
 
-    if (useBridges && !canTitanium) {
+    if (useBridges) {
         let cnt = routeBridges(startX, startY, targetX, targetY);
         if (cnt > 0) return cnt;
     }
@@ -449,15 +443,18 @@ function setupAutoWater(drills, occupied, drillSize) {
 function findVein(startTile, ore) {
     let vein = [], visited = new IntSet(), queue = [startTile];
     visited.add(startTile.pos());
-    while (queue.length > 0 && vein.length < 150) {
+    while (queue.length > 0 && vein.length < 250) {
         let curr = queue.shift();
         vein.push(curr);
-        for (let i = 0; i < 4; i++) {
-            let next = curr.nearby(i);
-            if (next == null || visited.contains(next.pos()) || next.drop() != ore) continue;
-            if (Mathf.dst(startTile.x, startTile.y, next.x, next.y) > maxZoneRadius) continue;
-            visited.add(next.pos());
-            queue.push(next);
+        for (let dx = -2; dx <= 2; dx++) {
+            for (let dy = -2; dy <= 2; dy++) {
+                if (dx === 0 && dy === 0) continue;
+                let next = Vars.world.tile(curr.x + dx, curr.y + dy);
+                if (next == null || visited.contains(next.pos()) || next.drop() != ore) continue;
+                if (Mathf.dst(startTile.x, startTile.y, next.x, next.y) > maxZoneRadius) continue;
+                visited.add(next.pos());
+                queue.push(next);
+            }
         }
     }
     return vein;
@@ -586,15 +583,36 @@ Events.on(TapEvent, e => {
         let core = Vars.player.team().core();
         if (core != null) {
             placedDrills.sort((a, b) => Mathf.dst(a.x, a.y, core.tileX(), core.tileY()) - Mathf.dst(b.x, b.y, core.tileX(), core.tileY()));
-            let best = placedDrills[0];
-            for (let dx = -offset - 1; dx <= size - offset; dx++) {
-                for (let dy = -offset - 1; dy <= size - offset; dy++) {
-                    let tx = best.x + dx, ty = best.y + dy;
-                    let t = Vars.world.tile(tx, ty);
-                    if (t != null && !occupied.contains(t.pos()) && Build.validPlace(getBestConveyor(), Vars.player.team(), tx, ty, 0)) {
-                        routeLine(tx, ty, core.tileX(), core.tileY());
-                        dx = 999; break;
+            let mainTargets = [{ x: core.tileX(), y: core.tileY() }];
+
+            for (let dIdx = 0; dIdx < placedDrills.length; dIdx++) {
+                let d = placedDrills[dIdx];
+                let bestTarget = mainTargets[0];
+                let bestDst = 99999;
+                for (let m = 0; m < mainTargets.length; m++) {
+                    let dist = Mathf.dst(d.x, d.y, mainTargets[m].x, mainTargets[m].y);
+                    if (dist < bestDst) { bestDst = dist; bestTarget = mainTargets[m]; }
+                }
+
+                let startX = -1, startY = -1, startDst = 99999;
+                for (let dx = -offset - 1; dx <= size - offset; dx++) {
+                    for (let dy = -offset - 1; dy <= size - offset; dy++) {
+                        let insideX = dx >= -offset && dx < size - offset;
+                        let insideY = dy >= -offset && dy < size - offset;
+                        if (insideX === insideY) continue;
+
+                        let tx = d.x + dx, ty = d.y + dy;
+                        let t = Vars.world.tile(tx, ty);
+                        if (t != null && !occupied.contains(t.pos()) && Build.validPlace(getBestConveyor(), Vars.player.team(), tx, ty, 0)) {
+                            let dist = Mathf.dst(tx, ty, bestTarget.x, bestTarget.y);
+                            if (dist < startDst) { startDst = dist; startX = tx; startY = ty; }
+                        }
                     }
+                }
+
+                if (startX !== -1) {
+                    routeLine(startX, startY, bestTarget.x, bestTarget.y);
+                    mainTargets.push({ x: startX, y: startY });
                 }
             }
         }
@@ -826,4 +844,3 @@ Events.run(Trigger.draw, () => {
 
     Draw.reset();
 });
-
