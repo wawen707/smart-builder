@@ -1,0 +1,8 @@
+name: "smart-builder"
+displayName: "Smart Builder"
+author: "wawen707"
+description: "Клиентский помощник для онлайна на Android: умные буры с дозатором, авто-водопровод, трасса A->B, аналитика и легкий mlog."
+version: "1.0"
+minGameVersion: "146"
+hidden: true
+
