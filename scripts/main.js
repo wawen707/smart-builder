@@ -67,7 +67,7 @@ Events.on(ClientLoadEvent, () => {
     // Сворачиваемая сетка 2x4 справа (под Android)
     Vars.ui.hudGroup.fill(cons(t => {
         t.top().right().marginTop(110).marginRight(8);
-        t.visible(boolp(() => Vars.state.isGame()));
+        t.visibility = boolp(() => Vars.state.isGame());
 
         t.button(Icon.settings, Styles.flatTogglei, run(() => {
             menuOpen = !menuOpen;
@@ -124,7 +124,7 @@ Events.on(ClientLoadEvent, () => {
     Vars.ui.hudGroup.fill(cons(t => {
         t.top().left().marginTop(125).marginLeft(8);
         statsTable = t.table(Styles.black5).pad(5).get();
-        t.visible(boolp(() => Vars.state.isGame() && showStatsPanel));
+        t.visibility = boolp(() => Vars.state.isGame() && showStatsPanel);
     }));
 });
 
