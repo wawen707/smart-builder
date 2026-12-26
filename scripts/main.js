@@ -69,14 +69,14 @@ Events.on(ClientLoadEvent, () => {
         t.top().right().marginTop(110).marginRight(8);
         t.visibility = boolp(() => Vars.state.isGame());
 
-        t.button(Icon.settings, Styles.flatTogglei, run(() => {
+        t.button(Icon.settings, Styles.clearTogglei, run(() => {
             menuOpen = !menuOpen;
         })).size(42).update(cons(b => b.setChecked(menuOpen))).right().row();
 
         t.table(Styles.black5, cons(grid => {
             grid.defaults().size(42).pad(2);
 
-            grid.button(Icon.hammer, Styles.flatTogglei, run(() => {
+            grid.button(Icon.hammer, Styles.clearTogglei, run(() => {
                 let s = !Core.settings.getBool("sb-auto-drill", true);
                 Core.settings.put("sb-auto-drill", s);
                 Vars.ui.showInfoToast(s ? "Авто-бур: ВКЛ" : "Авто-бур: ВЫКЛ", 1.0);
@@ -93,24 +93,24 @@ Events.on(ClientLoadEvent, () => {
                 Vars.ui.showInfoToast("Зона: " + maxZoneRadius + " кл.", 1.2);
             }));
 
-            grid.button(Icon.right, Styles.flatTogglei, run(() => {
+            grid.button(Icon.right, Styles.clearTogglei, run(() => {
                 routeMode = !routeMode;
                 repairMode = false;
                 routeStartTile = null;
                 Vars.ui.showInfoToast(routeMode ? "Трасса: тапни СТАРТ" : "Трасса: ВЫКЛ", 1.2);
             })).update(cons(b => b.setChecked(routeMode))).row();
 
-            grid.button(Icon.wrench, Styles.flatTogglei, run(() => {
+            grid.button(Icon.wrench, Styles.clearTogglei, run(() => {
                 repairMode = !repairMode;
                 routeMode = false;
                 Vars.ui.showInfoToast(repairMode ? "Тапни для мендера" : "Ремонт: ВЫКЛ", 1.2);
             })).update(cons(b => b.setChecked(repairMode)));
 
-            grid.button(Icon.power, Styles.flatTogglei, run(() => {
+            grid.button(Icon.power, Styles.clearTogglei, run(() => {
                 togglePanicSwitches();
             })).update(cons(b => b.setChecked(panicActive))).row();
 
-            grid.button(Icon.info, Styles.flatTogglei, run(() => {
+            grid.button(Icon.info, Styles.clearTogglei, run(() => {
                 showStatsPanel = !showStatsPanel;
             })).update(cons(b => b.setChecked(showStatsPanel)));
 
